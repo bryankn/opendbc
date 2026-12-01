@@ -15,6 +15,8 @@ from opendbc.sunnypilot.car.tesla.values import TeslaFlagsSP
 
 ButtonType = structs.CarState.ButtonEvent.Type
 
+FUSED_SPEED_LIMIT_FACTOR = 5  # DBC: SG_ DAS_fusedSpeedLimit : 8|5@1+ (5,0)
+
 
 class CarStateExt:
   can_define: CANDefine
@@ -49,7 +51,10 @@ class CarStateExt:
 
     speed_units = self.can_define.dv["DI_state"]["DI_speedUnits"].get(int(cp_party.vl["DI_state"]["DI_speedUnits"]), None)
     speed_limit = cp_ap_party.vl["DAS_status"]["DAS_fusedSpeedLimit"]
-    if self.can_define.dv["DAS_status"]["DAS_fusedSpeedLimit"].get(int(speed_limit), None) in ["NONE", "UNKNOWN_SNA"]:
+    # the parser returns the scaled value; the value table is keyed by raw value (0 UNKNOWN_SNA, 31 NONE).
+    # Comparing scaled to raw let NONE through as 155 kph/mph.
+    speed_limit_raw = int(round(speed_limit / FUSED_SPEED_LIMIT_FACTOR))
+    if self.can_define.dv["DAS_status"]["DAS_fusedSpeedLimit"].get(speed_limit_raw, None) in ["NONE", "UNKNOWN_SNA"]:
       ret_sp.speedLimit = 0
     else:
       if speed_units == "KPH":
