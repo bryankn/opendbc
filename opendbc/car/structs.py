@@ -166,3 +166,7 @@ class CarControlSP:
 @auto_dataclass
 class CarStateSP:
   speedLimit: float = auto_field()
+  # True when the car reports its blind spot signal as not available (e.g. Tesla SNA).
+  # Display-only hint: CarState.left/rightBlindspot is left unchanged for lane change logic.
+  leftBlindspotUnavailable: bool = auto_field()
+  rightBlindspotUnavailable: bool = auto_field()

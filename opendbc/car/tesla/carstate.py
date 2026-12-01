@@ -8,6 +8,8 @@ from opendbc.car.tesla.values import DBC, CANBUS, GEAR_MAP, STEER_DISENGAGE_THRE
 from opendbc.sunnypilot.car.tesla.carstate_ext import CarStateExt
 
 ButtonType = structs.CarState.ButtonEvent.Type
+
+BSM_SNA = 3  # DAS_blindSpotRearLeft/Right value table: 0 NO_WARNING, 1 WARNING_LEVEL_1, 2 WARNING_LEVEL_2, 3 SNA
 STEERING_KNUCKLE_ARM_LENGTH_M = 0.11
 
 
@@ -130,8 +132,14 @@ class CarState(CarStateBase, CarStateExt):
     ret.seatbeltUnlatched = cp_party.vl["UI_warning"]["buckleStatus"] != 1
 
     # Blindspot
-    ret.leftBlindspot = cp_ap_party.vl["DAS_status"]["DAS_blindSpotRearLeft"] != 0
-    ret.rightBlindspot = cp_ap_party.vl["DAS_status"]["DAS_blindSpotRearRight"] != 0
+    # SNA (3) is still treated as occupied so lane changes stay blocked when the DAS provides no data
+    # (observed on HW2.5 off-highway); the SP flags only let the UI avoid showing it as a detected vehicle.
+    bsm_left = cp_ap_party.vl["DAS_status"]["DAS_blindSpotRearLeft"]
+    bsm_right = cp_ap_party.vl["DAS_status"]["DAS_blindSpotRearRight"]
+    ret.leftBlindspot = bsm_left != 0
+    ret.rightBlindspot = bsm_right != 0
+    ret_sp.leftBlindspotUnavailable = bsm_left == BSM_SNA
+    ret_sp.rightBlindspotUnavailable = bsm_right == BSM_SNA
 
     # AEB
     ret.stockAeb = cp_ap_party.vl["DAS_control"]["DAS_aebEvent"] == 1
